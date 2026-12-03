@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>El Desbare Paisa — Catálogo</title>
+    <meta
+      name="description"
+      content="Catálogo digital de El Desbare Paisa: papelería, herramientas, eléctricos y artículos varios."
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+
+  <body class="bg-slate-50 text-slate-900 antialiased pb-24">
+    <!-- Encabezado fijo con buscador y categorías -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+      <div class="max-w-md mx-auto px-4 py-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-xl font-bold tracking-tight text-slate-900">
+              El Desbare Paisa
+            </h1>
+            <p class="text-xs text-slate-600">
+              Papelería · Herramientas · Eléctricos · Varios
+            </p>
+          </div>
+          <span class="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+            Catálogo
+          </span>
+        </div>
+
+        <!-- Buscador por nombre o palabras clave -->
+        <div class="mt-3">
+          <input
+            id="buscador"
+            type="search"
+            placeholder="Buscar termo, bisturí, alicate, cinta..."
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none transition"
+          />
+        </div>
+
+        <!-- Filtros rápidos de categoría -->
+        <div id="filtros-categoria" class="mt-3 flex gap-2 overflow-x-auto pb-1">
+          <button
+            type="button"
+            data-categoria="todos"
+            class="filtro-btn shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium bg-slate-900 text-white transition"
+          >
+            Todos
+          </button>
+          <button
+            type="button"
+            data-categoria="papeleria"
+            class="filtro-btn shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+          >
+            Papelería
+          </button>
+          <button
+            type="button"
+            data-categoria="herramientas"
+            class="filtro-btn shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+          >
+            Herramientas
+          </button>
+          <button
+            type="button"
+            data-categoria="electricos"
+            class="filtro-btn shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+          >
+            Eléctricos
+          </button>
+          <button
+            type="button"
+            data-categoria="varios"
+            class="filtro-btn shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+          >
+            Varios
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Cuerpo principal -->
+    <main class="max-w-md mx-auto px-4 pt-4">
+      <div class="flex items-center justify-between text-[11px] text-slate-500 mb-3">
+        <span>Precios informativos en COP</span>
+        <span id="contador-productos"></span>
+      </div>
+
+      <!-- Aviso si ocurre algún error de red o permisos -->
+      <div id="aviso-configuracion" class="hidden mb-4"></div>
+
+      <!-- Cuadrícula de 2 columnas -->
+      <section id="catalogo-grid" class="grid grid-cols-2 gap-3"></section>
+
+      <!-- Estado sin resultados -->
+      <div
+        id="sin-resultados"
+        class="hidden bg-white rounded-2xl border border-slate-200 p-6 text-center my-6 space-y-2"
+      >
+        <p class="text-sm font-semibold text-slate-800">
+          No encontramos ese artículo en pantalla
+        </p>
+        <p class="text-xs text-slate-500">
+          Escríbenos por WhatsApp para confirmar disponibilidad:
+        </p>
+        <a
+          id="whatsapp-busqueda"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-block mt-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 transition"
+        >
+          Preguntar por WhatsApp
+        </a>
+      </div>
+
+      <!-- Pie de página informativo -->
+      <footer class="mt-8 bg-white rounded-2xl border border-slate-200 p-4 text-xs text-slate-600 space-y-1.5">
+        <p class="font-semibold text-slate-800 text-sm">
+          El Desbare Paisa
+        </p>
+        <p id="texto-horario"></p>
+        <p id="texto-direccion"></p>
+      </footer>
+    </main>
+
+    <!-- Botón flotante de WhatsApp -->
+    <a
+      id="whatsapp-flotante"
+      href="#"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="fixed bottom-4 right-4 z-30 flex items-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-3 shadow-lg transition"
+    >
+      <span>WhatsApp</span>
+    </a>
+
+    <script>
+      // ==========================================
+      // CONFIGURACIÓN DEL NEGOCIO
+      // ==========================================
+      const CONFIG = {
+        SUPABASE_URL: "https://rsqcncfxfmtgeelnqyth.supabase.co",
+        SUPABASE_ANON_KEY: "sb_publishable_rxjmOC1y7jWravNtQVhbtQ_T5Q2uaXM",
+        // Pon aquí el WhatsApp Business real (57 + 10 dígitos, sin + ni espacios)
+        TELEFONO_WHATSAPP: "573001234567",
+        HORARIO: "Horario: Lunes a sábado de 8:00 a. m. a 7:00 p. m.",
+        DIRECCION: "Ubicación: Atención en local y consultas por WhatsApp"
+      };
+
+      const grid = document.getElementById("catalogo-grid");
+      const buscador = document.getElementById("buscador");
+      const sinResultados = document.getElementById("sin-resultados");
+      const avisoConfiguracion = document.getElementById("aviso-configuracion");
+      const contadorProductos = document.getElementById("contador-productos");
+      const botonesCategoria = document.querySelectorAll(".filtro-btn");
+      const btnFlotante = document.getElementById("whatsapp-flotante");
+      const btnBusquedaWA = document.getElementById("whatsapp-busqueda");
+
+      document.getElementById("texto-horario").textContent = CONFIG.HORARIO;
+      document.getElementById("texto-direccion").textContent = CONFIG.DIRECCION;
+
+      let productos = [];
+      let categoriaActiva = "todos";
+
+      function crearEnlaceWhatsApp(mensaje) {
+        const numeroLimpio = CONFIG.TELEFONO_WHATSAPP.replace(/\D/g, "");
+        return `https://wa.me/${numeroLimpio}?text=${encodeURIComponent(mensaje)}`;
+      }
+
+      btnFlotante.href = crearEnlaceWhatsApp(
+        "Hola, vi el catálogo web de El Desbare Paisa y quiero hacer una consulta."
+      );
+
+      function normalizar(texto) {
+        return (texto || "")
+          .toString()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .trim();
+      }
+
+      function escaparHTML(texto) {
+        const div = document.createElement("div");
+        div.textContent = texto || "";
+        return div.innerHTML;
+      }
+
+      function formatoCOP(valor) {
+        return new Intl.NumberFormat("es-CO", {
+          style: "currency",
+          currency: "COP",
+          maximumFractionDigits: 0
+        }).format(Number(valor) || 0);
+      }
+
+      async function cargarCatalogo() {
+        grid.innerHTML = `
+          <p class="col-span-2 text-center text-sm text-slate-500 py-10">
+            Cargando productos desde Supabase...
+          </p>
+        `;
+
+        try {
+          const respuesta = await fetch(
+            `${CONFIG.SUPABASE_URL}/rest/v1/productos?select=*&order=id.desc`,
+            {
+              headers: {
+                apikey: CONFIG.SUPABASE_ANON_KEY.trim(),
+                Authorization: `Bearer ${CONFIG.SUPABASE_ANON_KEY.trim()}`
+              }
+            }
+          );
+
+          if (!respuesta.ok) {
+            throw new Error(`HTTP ${respuesta.status}`);
+          }
+
+          avisoConfiguracion.classList.add("hidden");
+          productos = await respuesta.json();
+          filtrar();
+        } catch (error) {
+          console.error("Error al consultar Supabase:", error);
+          grid.innerHTML = "";
+          avisoConfiguracion.className =
+            "mb-4 bg-red-50 border border-red-200 rounded-2xl p-3.5 text-xs text-red-700 space-y-1";
+          avisoConfiguracion.innerHTML = `
+            <p class="font-bold">No se pudo conectar con Supabase (${escaparHTML(error.message)})</p>
+            <p>Revisa que la tabla <b>productos</b> tenga activa la política RLS de lectura pública (<code>SELECT</code>) y que el proyecto esté activo.</p>
+          `;
+          contadorProductos.textContent = "0 artículos";
+        }
+      }
+
+      function mostrarProductos(lista) {
+        grid.innerHTML = "";
+        contadorProductos.textContent = `${lista.length} ${lista.length === 1 ? "artículo" : "artículos"}`;
+
+        if (lista.length === 0) {
+          const termino = buscador.value.trim();
+          btnBusquedaWA.href = crearEnlaceWhatsApp(
+            termino
+              ? `Hola, busqué "${termino}" en el catálogo web y quería saber si lo tienen.`
+              : "Hola, busco un producto en El Desbare Paisa."
+          );
+          sinResultados.classList.remove("hidden");
+          return;
+        }
+
+        sinResultados.classList.add("hidden");
+
+        lista.forEach((item) => {
+          const nombreSeguro = escaparHTML(item.nombre || "Producto");
+          const categoriaSegura = escaparHTML(item.categoria || "varios");
+          const precioFormateado = formatoCOP(item.precio);
+          const imagen =
+            item.imagen_url && item.imagen_url.trim() !== ""
+              ? item.imagen_url.trim()
+              : "https://placehold.co/400x400/e2e8f0/1e293b?text=Sin+Foto";
+
+          const enlaceProductoWA = crearEnlaceWhatsApp(
+            `Hola, vi en el catálogo web: ${item.nombre} (${precioFormateado}). ¿Está disponible?`
+          );
+
+          const tarjeta = document.createElement("article");
+          tarjeta.className =
+            "bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col justify-between";
+
+          tarjeta.innerHTML = `
+            <div>
+              <img
+                src="${escaparHTML(imagen)}"
+                alt="${nombreSeguro}"
+                loading="lazy"
+                onerror="this.onerror=null;this.src='https://placehold.co/400x400/e2e8f0/1e293b?text=Sin+Imagen';"
+                class="w-full aspect-square object-cover bg-slate-100"
+              />
+              <div class="p-3">
+                <span class="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                  ${categoriaSegura}
+                </span>
+                <h2 class="text-sm font-semibold text-slate-900 leading-snug mt-0.5 capitalize">
+                  ${nombreSeguro}
+                </h2>
+                <p class="text-sm font-bold text-emerald-700 mt-1">
+                  ${precioFormateado}
+                </p>
+              </div>
+            </div>
+            <div class="px-3 pb-3">
+              <a
+                href="${enlaceProductoWA}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="block w-full text-center rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2.5 transition"
+              >
+                Consultar por WhatsApp
+              </a>
+            </div>
+          `;
+
+          grid.appendChild(tarjeta);
+        });
+      }
+
+      function filtrar() {
+        const texto = normalizar(buscador.value);
+
+        const filtrados = productos.filter((item) => {
+          const catItem = normalizar(item.categoria);
+          const coincideCat =
+            categoriaActiva === "todos" || catItem === categoriaActiva;
+
+          const coincideTexto =
+            !texto ||
+            normalizar(item.nombre).includes(texto) ||
+            normalizar(item.palabras_clave).includes(texto);
+
+          return coincideCat && coincideTexto;
+        });
+
+        mostrarProductos(filtrados);
+      }
+
+      botonesCategoria.forEach((boton) => {
+        boton.addEventListener("click", () => {
+          categoriaActiva = normalizar(boton.dataset.categoria);
+
+          botonesCategoria.forEach((b) => {
+            const activo = b === boton;
+            b.classList.toggle("bg-slate-900", activo);
+            b.classList.toggle("text-white", activo);
+            b.classList.toggle("bg-slate-100", !activo);
+            b.classList.toggle("text-slate-700", !activo);
+          });
+
+          filtrar();
+        });
+      });
+
+      buscador.addEventListener("input", filtrar);
+      cargarCatalogo();
+    </script>
+  </body>
+</html>
